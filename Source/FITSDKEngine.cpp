@@ -1161,24 +1161,6 @@ Message types (Garmin FIT protocol spec columns):
 
 **Auto-correction:** If a single-file path differs from a file on disk only in look-alike Unicode characters, `Load` returns `(DidYouMean (Load "/corrected/path.fit" ...))`. This is a suggestion, not a result: re-issue the inner `Load`.
 
-**Key patterns:**
-```
-; Most recent N workouts
-(Slice (OrderBy (Load ".../dir") (List (Desc time_created))) 0 5)
-
-; Per-sport average of a derived metric (derive first, then aggregate)
-(GroupBy
-  (Project (Load ".../dir")
-    (As (Divide total_calories (Divide total_elapsed_time 60.0)) cal_per_min)
-    sport)
-  (Mean cal_per_min)
-  sport)
-
-; Cache a large load for reuse across calls
-(Name (Load ".../dir" session) workouts)
-(Slice (OrderBy (ByName workouts) (List (Desc total_calories))) 0 5)
-```
-
 Do not return an unreduced full-directory or `record` load: it exceeds the result size limit. Reduce it first with `Filter`, `Slice`, or an aggregating or summarizing operator of another engine in the pipeline.
 )";
          } //
