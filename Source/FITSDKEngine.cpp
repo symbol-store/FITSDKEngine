@@ -1155,11 +1155,11 @@ Message types (Garmin FIT protocol spec columns):
 - `lap` - per-lap summaries
 - `activity` - activity-level metadata
 
-**Path conventions:** Paths must be absolute. `~` is not expanded (BOSS does not invoke shell expansion). Use `/Users/<name>/...` on macOS, `/home/<name>/...` on Linux.
+**Path conventions:** Paths must be absolute. `~` is not expanded.
 
-             **Unicode in filenames:** Raw UTF-8 and JSON `\uXXXX` escapes are both accepted and equivalent - use whichever your client emits naturally. The real hazard is *invisible* Unicode: filenames produced by Apple devices commonly contain U+00A0 (non-breaking space) where a regular space appears to be - for instance, between "Apple" and "Watch" in Apple Watch export filenames. NBSP renders identically to a regular space everywhere, including in the `file` column returned by the directory-summary query, so it cannot be detected by sight. If `Load` reports `cannot open file` on a path that *visually* matches the directory listing, write the suspect gaps explicitly as `\u00a0` and retry. The same caution applies to U+200B (zero-width space), U+00AD (soft hyphen), and the Unicode dash variants. Discover the row with `(Slice (OrderBy (Load ".../dir") (List (Desc time_created))) 0 1)`.
+**Unicode in filenames:** Apple filenames often contain an invisible U+00A0 (non-breaking space) where a space appears, e.g. between "Apple" and "Watch". If `Load` reports `cannot open file` on a path that looks correct, write those gaps as `\u00a0` and retry.
 
-**Auto-correction:** When `Load` is given a single file path that does not exist but whose name matches a file on disk *after* collapsing these look-alike code points (Unicode spaces \u2192 space, Unicode dashes \u2192 `-`, zero-width characters dropped), the engine does not error. Instead it returns the same query with the on-disk filename substituted, wrapped as `(DidYouMean (Load "/corrected/path.fit" ...))`. This is a suggestion, not a result: re-issue the inner `Load` to actually read the file.
+**Auto-correction:** If a single-file path differs from a file on disk only in look-alike Unicode characters, `Load` returns `(DidYouMean (Load "/corrected/path.fit" ...))`. This is a suggestion, not a result: re-issue the inner `Load`.
 
 **Key patterns:**
 ```
@@ -1176,10 +1176,10 @@ Message types (Garmin FIT protocol spec columns):
 
 ; Cache a large load for reuse across calls
 (Name (Load ".../dir" session) workouts)
-(GroupBy (ByName workouts) (Mean total_calories) sport)
+(Slice (OrderBy (ByName workouts) (List (Desc total_calories))) 0 5)
 ```
 
-**Avoid returning unaggregated full-directory loads** — they exceed the result size limit. Always wrap in `GroupBy`, `Slice`, or `Filter` before returning.
+Do not return an unreduced full-directory or `record` load: it exceeds the result size limit. Reduce it first with `Filter`, `Slice`, or an aggregating or summarizing operator of another engine in the pipeline.
 )";
          } //
                                                                                < Any_ >=
